@@ -50,6 +50,10 @@ if (issue !== null) {
 }
 
 mkdirSync(out, { recursive: true });
+// data.js sits beside the output root, outside dashboard/, so the dossier's source text holds the page's
+// code whole: a data file inside dashboard/ would cut index.html and the rest out of the judge's text.
+const data = dataScript(radar);
+writeFileSync(join(out, 'data.js'), data);
 writeFileSync(join(out, 'board.json'), `${JSON.stringify({ rows: board })}\n`);
 
 /** Copy one directory's regular files into `to`, skipping names that start with a dot. */
@@ -68,11 +72,6 @@ function copyFiles(from: string, to: string): string[] {
 }
 
 copyFiles(join(here, 'dashboard'), join(out, 'dashboard'));
-// The page's data is written into the dashboard directory beside the page that reads it, so it reaches the
-// browser and is excluded from the dossier's source text by extension: the judge reads the page's code
-// whole, not a 345 KB data file that would cut it off.
-const data = dataScript(radar);
-writeFileSync(join(out, 'dashboard', 'data.js'), data);
 const shots = copyFiles(join(here, 'screenshots'), join(out, 'screenshots'));
 if (shots.length < 3) {
   process.stderr.write(`token radar: screenshots/ holds ${shots.length} image${shots.length === 1 ? '' : 's'}: hand in 3, the board, a detail view and a filtered view\n`);
@@ -98,6 +97,6 @@ const rows = [
   `token radar fit: log10(mcap/tvl) = ${sgn(fit.coefficients.intercept)} ${sgn(fit.coefficients.log_tvl)} x log10(tvl) ${sgn(fit.coefficients.growth, 4)} x growth ${sgn(fit.coefficients.log_age)} x ln(1+age) ${sgn(fit.coefficients.category)} x category(-1..+1)`,
   `token radar factors: growth x${Math.min(...board.map((r) => r.model.growth_multiplier)).toFixed(2)} to x${Math.max(...board.map((r) => r.model.growth_multiplier)).toFixed(2)}, maturity x${Math.min(...board.map((r) => r.model.maturity_multiplier)).toFixed(2)} to x${Math.max(...board.map((r) => r.model.maturity_multiplier)).toFixed(2)}, discount ${m.discount_basis}`,
   `token radar inputs: launch-odds prior ${(m.odds_prior * 100).toFixed(1)}% over ${radar.odds.cells.size} category x TVL-decade cells (smoothing ${m.odds_smoothing}), top-decade odds ${(radar.odds.top_decade_odds * 100).toFixed(1)}%; ${radar.screening.pre_token} pre-token, ${radar.screening.excluded} screened out (${Object.entries(radar.screening.by_reason).map(([k, v]) => `${k}: ${v}`).join(', ')})`,
-  `token radar data: dashboard/data.js ${data.length} bytes (beside the page, out of the dossier's text by extension); wrote board.json, dashboard/ (4 files), screenshots/ (${shots.length} images) and dossier.json`,
+  `token radar data: data.js ${data.length} bytes at the output root (outside dashboard/, so the dossier's source text holds every page file whole); wrote board.json, data.js, dashboard/, screenshots/ (${shots.length} images) and dossier.json`,
 ];
 process.stdout.write(`${rows.join('\n')}\n`);

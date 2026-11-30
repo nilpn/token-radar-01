@@ -1048,6 +1048,9 @@ export interface Methodology {
   discount_quantile: number;
   discount_basis: string;
   discount_peers: number;
+  /** How much likelier a big protocol records a token, the discount's accumulated-status restatement. */
+  accumulated_lift: number;
+  top_decade_odds: number;
   fit_r2: number;
   fit_cv_ratio: number;
   spearman_vs_mcap: number;
@@ -1095,15 +1098,37 @@ export interface RadarRow {
   category: string | null;
   chains: string[];
   tvl_usd: number;
+  /** The growth the model used; null when the snapshot records none. */
   change_7d: number | null;
   listed_at: string | null;
+  /** The age the model used; null when the snapshot lists none. */
   age_days: number | null;
   implied_value_usd: number;
   confidence: number;
+  /** What lowered the confidence; empty at 100. */
+  confidence_notes: string[];
   board_section: 'watchlist' | 'early';
+  /** The fit's multiple at this TVL, before growth, age, category and the odds: the value stack's step 2. */
+  fitted_multiple: number;
+  /** The fitted market cap at TVL, before every factor: the value stack's step 1 to 2. */
+  peer_mcap_usd: number;
+  category_class: -1 | 0 | 1;
+  category_multiplier: number;
+  /** The growth and age the model used, whether imputed, and the multipliers they earn. */
+  growth_pct: number;
+  growth_pct_source: ModelBreakdown['growth_pct_source'];
   growth_multiplier: number;
+  model_age_days: number;
+  age_source: ModelBreakdown['age_source'];
   maturity_multiplier: number;
+  /** The pre-token discount and what derived it. */
+  pre_token_discount: number;
+  pre_token_discount_basis: string;
+  discount_peer_count: number;
   launch_odds: number;
+  launch_odds_scope: ModelBreakdown['launch_odds_scope'];
+  peer_live: number;
+  peer_pre_token: number;
   peer_count: number;
   farm_steps: string[];
 }
@@ -1142,10 +1167,25 @@ export function radarRow(row: BoardRow): RadarRow {
     age_days: row.age_days,
     implied_value_usd: row.implied_value_usd,
     confidence: row.confidence,
+    confidence_notes: row.model.confidence_notes,
     board_section: row.board_section,
+    fitted_multiple: row.model.fitted_multiple,
+    peer_mcap_usd: row.model.peer_mcap_usd,
+    category_class: row.model.category_class,
+    category_multiplier: row.model.category_multiplier,
+    growth_pct: row.model.growth_pct,
+    growth_pct_source: row.model.growth_pct_source,
     growth_multiplier: row.model.growth_multiplier,
+    model_age_days: row.model.age_days,
+    age_source: row.model.age_source,
     maturity_multiplier: row.model.maturity_multiplier,
+    pre_token_discount: row.model.pre_token_discount,
+    pre_token_discount_basis: row.model.pre_token_discount_basis,
+    discount_peer_count: row.model.discount_peer_count,
     launch_odds: row.model.launch_odds,
+    launch_odds_scope: row.model.launch_odds_scope,
+    peer_live: row.model.peer_live,
+    peer_pre_token: row.model.peer_pre_token,
     peer_count: row.model.peer_count,
     farm_steps: row.farm_steps,
   };
@@ -1182,6 +1222,8 @@ export function buildRadar(snapshot: Snapshot, model: ModelConstants = MODEL): {
     discount_quantile: engine.discount.quantile,
     discount_basis: engine.discount.basis,
     discount_peers: engine.discount.peers,
+    accumulated_lift: round4(engine.discount.accumulated_lift),
+    top_decade_odds: round6(engine.odds.top_decade_odds),
     fit_r2: round6(engine.fit.r2),
     fit_cv_ratio: round4(engine.fit.cv_ratio),
     spearman_vs_mcap: round4(quality.spearman_vs_mcap),
